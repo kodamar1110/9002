@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AZ-900 模擬試験2 クイズアプリ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background-color: #f8fafc;
+      color: #1e293b;
+    }
+    .fade-in {
+      animation: fadeIn 0.4s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .circular-chart {
+      display: block;
+      margin: 0 auto;
+      max-width: 80%;
+      max-height: 250px;
+    }
+    .circle-bg {
+      fill: none;
+      stroke: #dbeafe;
+      stroke-width: 3.8;
+    }
+    .circle {
+      fill: none;
+      stroke-width: 2.8;
+      stroke-linecap: round;
+      transition: stroke-dasharray 1s ease-out;
+    }
+    .percentage {
+      fill: #1e293b;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 900;
+      font-size: 0.5em;
+      text-anchor: middle;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 sm:p-8">
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-4 py-2 rounded-lg shadow-lg z-50 opacity-0 transition-opacity duration-300 pointer-events-none text-sm text-center w-[90%] sm:w-auto">
+    メッセージ
+  </div>
+
+  <!-- 確認モーダル (ホームに戻る時用) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 text-center animate-fade-in">
+      <div class="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      </div>
+      <h3 class="text-xl font-bold text-slate-800 mb-2">クイズを中断しますか？</h3>
+      <p class="text-slate-500 mb-6 text-sm">現在の進捗とスコアはリセットされ、開始画面に戻ります。</p>
+      <div class="flex gap-3 justify-center">
+        <button onclick="closeConfirmModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl transition-colors">
+          キャンセル
+        </button>
+        <button onclick="executeGoToStart()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 rounded-xl transition-colors shadow-sm">
+          中断する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-3xl w-full bg-white rounded-2xl shadow-xl overflow-hidden relative">
+    
+    <!-- スタート画面 -->
+    <div id="start-screen" class="p-8 sm:p-12 text-center flex flex-col items-center">
+      <div class="w-20 h-20 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="ml-2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-4">AZ-900 模擬試験2 クイズ</h1>
+      <p class="text-slate-600 mb-6 max-w-md">
+        全70問の中から、選択した範囲の10問が順番に出題されます。
+      </p>
+
+      <div class="mb-8 w-full max-w-xs mx-auto text-left">
+        <label for="start-index-select" class="block text-sm font-bold text-slate-700 mb-2">開始する箇所を選択：</label>
+        <div class="relative">
+          <select id="start-index-select" class="block w-full bg-slate-50 border-2 border-slate-200 text-slate-700 rounded-xl focus:ring-blue-500 focus:border-blue-500 p-3 appearance-none font-medium cursor-pointer transition-colors hover:bg-slate-100">
+            <option value="0">1問目 〜 10問目</option>
+            <option value="10">11問目 〜 20問目</option>
+            <option value="20">21問目 〜 30問目</option>
+            <option value="30">31問目 〜 40問目</option>
+            <option value="40">41問目 〜 50問目</option>
+            <option value="50">51問目 〜 60問目</option>
+            <option value="60">61問目 〜 70問目</option>
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-slate-500">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+          </div>
+        </div>
+      </div>
+
+      <button onclick="startQuiz(false, false)" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-full transition-all shadow-md hover:shadow-lg flex items-center gap-2">
+        クイズを始める 
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+      </button>
+    </div>
+
+    <!-- プレイ画面 -->
+    <div id="playing-screen" class="hidden p-6 sm:p-10">
+      <div class="flex justify-between items-center mb-6 border-b pb-4">
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="confirmGoToStart()" class="p-1.5 rounded-lg bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-800 transition-colors shrink-0" title="ホームに戻る">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          </button>
+          <span class="text-sm font-bold text-slate-400 tracking-wider uppercase leading-none">
+            Question <span id="current-q-num">1</span> / 10
+            <span id="global-q-num" class="text-xs font-normal normal-case ml-1 bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full inline-block mt-1 sm:mt-0">(全体: 1問目)</span>
+          </span>
+        </div>
+        <span class="text-sm font-semibold text-blue-600 bg-blue-50 px-3 py-1 rounded-full shrink-0">Score: <span id="current-score">0</span></span>
+      </div>
+      
+      <h2 id="question-text" class="text-lg sm:text-xl font-bold text-slate-800 mb-4 leading-relaxed whitespace-pre-wrap">
+        問題文
+      </h2>
+      
+      <p id="multi-select-hint" class="hidden text-sm text-amber-600 font-medium mb-4 bg-amber-50 inline-block px-3 py-1 rounded-md">
+        ※ 複数選択してください
+      </p>
+
+      <div id="options-container" class="space-y-3 mb-8">
+        <!-- 選択肢がここに入る -->
+      </div>
+
+      <!-- 解答・解説エリア (最初は非表示) -->
+      <div id="explanation-area" class="hidden fade-in mt-6">
+        <div id="result-box" class="p-4 rounded-xl mb-6 flex gap-3">
+          <div class="shrink-0 mt-0.5" id="result-icon">
+            <!-- アイコン -->
+          </div>
+          <div>
+            <p id="result-title" class="font-bold mb-1">正解！</p>
+            <p id="explanation-text" class="text-sm opacity-90 whitespace-pre-wrap">解説文</p>
+          </div>
+        </div>
+        <button onclick="handleNext()" id="next-btn" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-3 px-6 rounded-xl transition-all flex items-center justify-center gap-2">
+          次の問題へ <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </button>
+      </div>
+
+      <!-- 解答するボタン (最初は表示) -->
+      <button id="submit-btn" onclick="handleSubmit()" disabled class="w-full font-semibold py-3 px-6 rounded-xl transition-all flex items-center justify-center gap-2 bg-slate-100 text-slate-400 cursor-not-allowed">
+        解答する
+      </button>
+    </div>
+
+    <!-- 結果画面 -->
+    <div id="result-screen" class="hidden p-8 sm:p-12 text-center">
+      <h2 class="text-2xl font-bold text-slate-800 mb-2">お疲れ様でした！</h2>
+      <p class="text-slate-500 mb-6" id="result-section-info">10問のクイズが終了しました。</p>
+      
+      <svg viewBox="0 0 36 36" class="circular-chart text-blue-600 mb-6">
+        <path class="circle-bg"
+          d="M18 2.0845
+            a 15.9155 15.9155 0 0 1 0 31.831
+            a 15.9155 15.9155 0 0 1 0 -31.831"
+        />
+        <path class="circle" id="score-circle"
+          stroke="currentColor"
+          stroke-dasharray="0, 100"
+          d="M18 2.0845
+            a 15.9155 15.9155 0 0 1 0 31.831
+            a 15.9155 15.9155 0 0 1 0 -31.831"
+        />
+        <text x="18" y="20.35" class="percentage"><span id="final-score-text">0</span>/10</text>
+      </svg>
+
+      <p id="result-message" class="text-lg font-medium text-slate-700 mb-8">
+        メッセージ
+      </p>
+
+      <div class="flex flex-col gap-3 justify-center max-w-sm mx-auto">
+        <!-- 次の10問に進むボタン -->
+        <div id="next-block-btn-container" class="w-full">
+          <button onclick="startQuiz(true, false)" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-3 px-6 rounded-xl transition-all flex items-center justify-center gap-2">
+            次の10問に進む <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+          </button>
+        </div>
+        
+        <!-- 再チャレンジボタン -->
+        <button onclick="startQuiz(false, true)" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-xl transition-all flex items-center justify-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+          今の10問に再チャレンジ
+        </button>
+        
+        <!-- スタート画面に戻るボタン -->
+        <button onclick="goToStart()" class="w-full bg-white border-2 border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold py-3 px-6 rounded-xl transition-all flex items-center justify-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          開始画面に戻る
+        </button>
+      </div>
+
+      <div class="mt-6 border-t pt-4">
+        <button onclick="copyShareLink()" class="text-sm text-blue-600 hover:text-blue-800 font-medium inline-flex items-center gap-1 transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+          このアプリのリンクを共有する
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // 模擬試験2の全70問データ
+    const allQuestions = [
+      { q: "あなたの会社はオンプレミス環境に500台の仮想マシンがホストされています。これらを全てAzureに移行する予定です。Azureへの移行後の支出モデルはどうなるでしょうか。", o: ["資本的支出", "運用支出"], a: ["運用支出"], e: "オプション２が正解となります。オンプレミス環境のデータセンターで物理的なインフラストラクチャ（サーバーなど）を購入・維持するための固定的な初期費用は「資本的支出 (CapEx)」となります。一方、Azureのようなクラウドサービスは、初期費用を必要とせず、利用したリソースや時間に応じて支払いが発生する従量課金制を採用しています。そのため、オンプレミスからAzureへ移行することで、事前の大規模な設備投資が不要となり、支出モデルは「資本的支出」から「運用支出 (OpEx)」へとシフトします" },
+      { q: "あなたはデータを保護するためにAzureの最新のセキュリティ基準を常に把握しておく必要があります。どのサービスを利用すれば良いでしょうか。", o: ["Azure Government", "オンライン サービス規約", "Microsoft Trust Center", "Azure コンプライアンス ドキュメント"], a: ["Microsoft Trust Center"], e: "オプション３が正解となります。トラストセンターは、データの取り扱いに関する Microsoft の原則や、Microsoft のクラウド製品におけるセキュリティ、プライバシー、コンプライアンスに関する情報が確認できるポータルサイトです。このサイトを利用することで、法務およびコンプライアンスに関する最新のリソースや情報を取得できるため、Azureの最新のセキュリティ基準を常に把握しておくのに最適なサービスです。" },
+      { q: "あなたが利用しているAzureリソースがセキュリティ標準を満たしているかどうかを評価するには、どのソリューションを使用して評価を実施しますか。", o: ["ナレッジセンターのWebサイト", "Azure Advisor", "コンプライアンスマネージャー", "Microsoft Defender for Cloud"], a: ["Microsoft Defender for Cloud"], e: "オプション4が正解となります。 Microsoft Defender for Cloud は、Azure に展開されたアプリケーションやワークロードで利用されているリソースの構成状況を継続的に監視・検知する機能（クラウド セキュリティ態勢管理：CSPM）を備えています。これにより、リソースがセキュリティのベストプラクティスや標準に従って構成されているかを評価し、問題がある場合にはセキュリティの推奨事項として提示します。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nAzureの従量課金の価格設定はCapExの一例となる。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」となります。 \n「CapEx（資本的支出）」は、データセンターなどの物理的なインフラストラクチャや設備を事前に購入するための固定的な初期支出を指します。一方、「OpEx（運用支出）」は、初期費用をかけずに、サービスを利用した分だけ支払う変動的な費用を指します。\nAzureが採用している従量課金制は、リソースの使用量や時間に応じて支払いが発生するモデルであるため、CapExではなく OpExの一例 となります。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nMicrosoft Defender for CloudはAzureリソースとオンプレミスリソースを監視することができる。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」です。\nMicrosoft Defender for Cloud は、クラウドのセキュリティ体制を支援する統合的なセキュリティ管理システムです。Azureクラウドとオンプレミス上のハイブリッドワークロード全体を保護する高度な脅威防止機能を有しています。Defender for Cloud 機能によって、オンプレミスのサーバーを保護するには、 Azure Arc をデプロイし、Defender for Cloud の強化されたセキュリティ機能を有効にします。" },
+      { q: "ユーザー側で既に出来上がったサービスをサブスクリプション形式で利用するクラウドサービスモデルはどれでしょうか。", o: ["PaaS", "IaaS", "SaaS", "DaaS"], a: ["SaaS"], e: "オプション３が正解となります。ユーザー側で既に出来上がったサービスをサブスクリプション形式で利用するクラウドサービスモデルは「 SaaS (Software as a Service) 」です。SaaSは、クラウドプロバイダーがホスティングと管理を行う完成済みのソフトウェアアプリケーションを、インターネット経由でサブスクリプション形式（またはオンデマンド）で利用できるクラウドサービスモデルだからです。" },
+      { q: "あなたはリソースグループAにおいてAzure Virtual NetworkとAzure App Serviceを利用してアプリケーションを開発しています。コンプライアンスに基づいて、このリソースグループ内でAzure App Service経由以外で仮想マシンが作成されるなどの不適切なリソース利用の有無を評価することが必要です。どのソリューションを選択するべきでしょうか。", o: ["Azureポリシー", "ロール", "タグ", "ロック"], a: ["Azureポリシー"], e: "オプション1が正解となります。Azure Policy は、組織のコンプライアンス基準やビジネス ルールに基づいて、Azure リソースの構成状態を評価・制御するためのガバナンス サービスです。\nAzure Policy を使用して「許可されているリソースの種類」などのポリシー定義をリソースグループに割り当てることで、デプロイできるリソースの種類を制限できます。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nプライベートプレビューでのAzureサービスのコストは、サービスが一般に利用可能になると減少する。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」です。 \nAzureのプライベートプレビュー版のサービスは常に無料で提供されます。その後、パブリックプレビューを経てサービスが一般に利用可能（一般提供版）になると、そのサービスは有料となります。したがって、一般に利用可能になるとコストは減少するのではなく、無料から有料へと変わる（コストが発生する）ためです。" },
+      { q: "あなたは現在利用していないAzureリソースを削除することで、余計なコストが発生しないように整理するように依頼されました。どのサービスを削除すると良いでしょうか。", o: ["プライベートIPアドレス", "パブリックIPアドレス", "仮想ネットワーク", "ネットワークインターフェース"], a: ["パブリックIPアドレス"], e: "オプション２が正解となります。Azure のパブリック IP アドレスは有料のサービスであるためです。静的パブリック IP アドレスなどは、作成してから 2 時間後に課金が開始され、リソースを削除したときに課金が終了します。他のリソースに関連付けられていなくても課金が発生し続ける場合があるため、利用していないパブリック IP アドレスを削除することで、余計なコストの発生を防ぐことができます。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nサポートリクエストを作成することで、2つのAzureサブスクリプションを1つのサブスクリプションにマージできる。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」です。\nAzureの2つのサブスクリプションをマージすることはできません。それぞれのサブスクリプションはマージできない個別のエンティティであり、固有のものとなっているため、サポートリクエストを作成してもマージすることは不可能です。\n代わりに、サブスクリプションの所有権を別のアカウントに譲渡することで、1つのアカウントで2つのサブスクリプションを管理することは可能です。" },
+      { q: "次の空欄を埋める選択肢を選んでください。\n＿＿＿＿＿＿＿＿を使用して、Microsoftクラウドサービスに関連する企業のコンプライアンス遵守活動を追跡できる。", o: ["Azure Cloud Shell", "Microsoftクラウドパートナーポータル", "コンプライアンスマネージャー", "Microsoft Trust Center"], a: ["コンプライアンスマネージャー"], e: "オプション3が正解となります。 コンプライアンスマネージャー は、AzureやMicrosoft 365などのMicrosoftクラウドサービスに関連する組織の規制遵守活動の追跡、割り当て、および検証を行うことができる管理ツールです。これを使用することで、データ保護リスクのインベントリ作成から制御の実装管理、監査人への報告まで、コンプライアンス遵守にかかるプロセス全体を支援します。" },
+      { q: "あなたのAzureに複数のAzure仮想マシンを起動しています。VM1という名前の仮想マシンに対して特定のIPアドレスからのアクセス拒否の設定が必要です。次の中から最適なソリューションはどれでしょうか。２つ選択してください。", o: ["DDoS Protectionのプランを変更する。", "Azure Firewallを変更する。", "Azure TrafficManagerプロファイルを米国政府機関に変更する。", "ネットワークセキュリティグループを変更する。"], a: ["Azure Firewallを変更する。", "ネットワークセキュリティグループを変更する。"], e: "オプション２と４が正解となります。特定のIPアドレスからのアクセスを拒否して仮想マシン (VM) への通信を制御するには、ファイアウォール機能を提供するサービスを利用します。\nAzure Firewall は、マネージド型のクラウドベースのネットワーク セキュリティ サービスです。\nネットワークセキュリティグループ (NSG) は、仮想ネットワーク内のAzureリソースへのネットワークトラフィックを許可または拒否するためのファイアウォール機能です。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nMicrosoft Defender for Cloudから、規制順守レポートをダウンロードできる。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」です。\nMicrosoft Defender for Cloudでは、コンプライアンスダッシュボードが利用可能です。コンプライアンスダッシュボードでは、特定のコンプライアンス要件に合わせて Azure 環境が継続的に監視されており、セキュリティ評価と推奨事項が必要に応じて、詳細が提示されます。ダッシュボードによって生成される情報は、コンプライアンス レポートとして、社内および社外の監査人に提供できます。" },
+      { q: "オンプレミス環境に100台のサーバーなどのインフラストラクチャーがあります。あなたは追加のサーバーを柔軟に構成することが求められています。 その際に移行コストと資本コストを最小限に抑える必要があります。どのようにインフラ環境を構成するべきでしょうか。", o: ["パブリッククラウドへの完全な移行", "Azureとオンプレミス環境によるハイブリッドクラウド", "データセンターへのサーバー追加", "プライベートクラウドへの完全移行"], a: ["Azureとオンプレミス環境によるハイブリッドクラウド"], e: "オプション2が正解となります。現在のオンプレミス環境にある100台のサーバーを活かしつつ、追加のサーバー要件を満たすためには、オンプレミスとAzure（パブリッククラウド）を組み合わせたハイブリッドクラウド構成が最適です。初期投資（資本的支出）や移行コストを抑えつつ、必要な時に必要な分だけリソースを利用する従量課金制（運用支出）となり、大規模な設備投資を回避できます。" },
+      { q: "次の空欄を埋める選択肢を選んでください。\nサービスレベルアグリーメント（SLA）が99.95パーセントのAzureWebAppとSLAが99.99パーセントのAzureSQLデータベースで構成されるアプリケーションがあります。\nこのアプリケーションのSLAは＿＿＿＿＿", o: ["両方のSLAの積となるため、99.94パーセントになります。", "アプリケーションに関連付けられている最低のSLAである99.95パーセントになります。", "アプリケーションに関連付けられている最高のSLAである99.99パーセントになります。", "2つのAzureサービスのSLAの差である0.05パーセントになります。"], a: ["両方のSLAの積となるため、99.94パーセントになります。"], e: "オプション1が正解です。 Azure Web AppとAzure SQLデータベースのように、複数のサービスを組み合わせて1つのアプリケーションを構成する場合、全体のサービスレベルアグリーメント（SLA）は「 複合 SLA 」として計算されます。全体の可用性はそれぞれのSLAを掛け合わせた値（積）になります。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\n企業は自社の物理サーバーをパブリッククラウドに追加することで、内部ネットワークを拡張できる。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」です。\nAzure のようなパブリッククラウドにおける共同責任モデルでは、物理サーバーのホストおよび保守はクラウドサービスプロバイダー（Microsoft など）の責任となります。企業は仮想ネットワークなどを利用して内部ネットワークをパブリッククラウドに拡張することは可能ですが、自社の「物理サーバー」自体をパブリッククラウドのデータセンターに追加することはできません。" },
+      { q: "あなたは運用担当者として、Azureの各サービスを管理しています。Azureリソース全体についてメンテナンス関連のイベント計画をリスト表示する必要があります。  Azure Portalのどの機能を使用する必要がありますか。", o: ["Azure Advisor", "Microsoft Defender for Cloud", "ヘルプとサポート", "コストの管理と請求"], a: ["ヘルプとサポート"], e: "オプション３が正解となります。Azure Portalの「ヘルプとサポート」セクションからアクセスできる「 サービス正常性 (Service Health) 」機能を使用することで、計画されたメンテナンスに関する詳細を閲覧できます。" },
+      { q: "あなたはAzureアカウントを作成して、Azureサービスを展開する準備を行っています。一番最初に作成するのはどれになりますか。", o: ["仮想ネットワーク", "無料アカウント", "サブスクリプション", "Microsoft Entra ID"], a: ["サブスクリプション"], e: "オプション３が正解となります。Azureアカウントを作成した後、ユーザーがAzureの各種サービスを利用・展開するために一番最初に作成する必要があるのはサブスクリプションです。Azureでサービスを利用するためにはサブスクリプションの指定が必須となっており、このサブスクリプションの中にリソースグループや各種リソースを構成していくことになります。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nSaaS利用時には、高可用な構成はユーザー側の責任で実施する必要がある。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」となります。\nSaaS（Software as a Service）モデルでは、クラウドプロバイダー（Microsoft など）がアプリケーションと基盤となるインフラストラクチャのホスティングおよび管理をすべて担当します。したがって、システム全体の高可用性の確保に至るまで、これらはクラウドプロバイダー側の責任となります。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nSaaS利用時には、スケーラビリティの確保はユーザー側の責任で実施する必要がある。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」となります。\nSaaS（Software as a Service）モデルでは、クラウドプロバイダーがアプリケーションの提供と、その基盤となるインフラストラクチャのホスティングおよび管理をすべて担当します。したがって、需要に応じてシステムのリソースを拡張・縮小する「スケーラビリティの確保」は、ユーザーではなくクラウドプロバイダー側の責任となります。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nSaaSソリューションのパスワード管理はユーザー側で行う必要がある。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\nクラウドの共同責任モデルにおいて、「アカウントとアクセス管理」はどのサービスモデル（IaaS, PaaS, SaaS）であっても常にユーザー側の責任となります。したがってパスワード管理やMFAの設定はユーザーが行う必要があります。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nSaaSソリューションの利用時には、インフラのメンテナンスをユーザー側で行う必要はない。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\nSaaS ソリューションを利用する場合、物理データセンター、物理ネットワーク、物理サーバー、ハイパーバイザー、オペレーティングシステムなど、基盤となるクラウドインフラストラクチャのホスティング、メンテナンス、および管理はすべてクラウドプロバイダー（Microsoft など）の責任となります。" },
+      { q: "次の空欄を埋める選択肢を選んでください。\n＿＿＿＿＿＿＿＿では過去14日間に特定の仮想マシンをオフにしたユーザーを表示できる。", o: ["AzureMonitor", "Azure Event Hubs", "Azureアクティビティログ", "Azure Service Health"], a: ["Azureアクティビティログ"], e: "オプション3が正解となります。Azureで仮想マシンなどを操作した場合の記録は、アクティビティログとして出力されます。Azure アクティビティ ログを利用することで、Azure内でのユーザーの操作履歴を取得できるため、過去14日間において特定の仮想マシンをオフ（停止）にしたユーザーを追跡し、表示させることが可能です。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nAzure ExpressRoute接続を使用する場合、オンプレミスネットワークからAzureへのインバウンドデータトラフィックは常に無料となる。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」です。\nAzure ExpressRouteやVPNなどを使用してオンプレミスネットワークからAzureへデータを転送する（インバウンド/受信データ転送）場合、データ転送料金は常に無料で提供されます。一方で、Azureからオンプレミス環境へデータを送信する（アウトバウンド/送信）場合は課金対象となります。" },
+      { q: "Azureリソースに対する支払いが請求される要素はどれでしょうか。", o: ["Azureアカウント", "Azureユーザー", "Azureサブスクリプション", "リソースグループ"], a: ["Azureサブスクリプション"], e: "オプション３が正解となります。Azureリソースに対する支払いは、 Azure サブスクリプションごとに実施されます 。利用した各サービスの料金はこのサブスクリプションに集約され、合算して請求される仕組みになっているためです。" },
+      { q: "次の空欄を埋める選択肢を選んでください。\n__________は、Webアプリの異常を検出して診断するAzureサービスである。", o: ["Azure Databricks", "Azure Functions", "Azure App Service", "Azure Application Insights"], a: ["Azure Application Insights"], e: "オプション4が正解になります。Azure Application Insights は、Azure Monitor に組み込まれたアプリケーション パフォーマンス管理 (APM) 機能です。実行中のWebアプリケーションを監視し、パフォーマンスの異常を自動的に検出して診断することができます。" },
+      { q: "次の説明が正しい場合は「はい」を、そうでない場合は「いいえ」を選択してください。\n2024年末において同じAzureリージョン内の通常のAzureサービス間のデータトラフィックは常に無料である。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」です。\nAzureでは、同じリージョン内の通常のAzureサービス間のデータ転送に対してはデータ転送料金が発生しません。2024年5月以降は同一リージョン内の可用性ゾーン間通信も再び無料となっています。" },
+      { q: "次の空欄を埋める選択肢を選んでください。\n＿＿＿＿＿＿＿＿を利用することで、物理インフラストラクチャをホストしている組織はオンプレミスのデータセンターの利用を廃止できる。", o: ["プライベートクラウド", "ハイブリッドクラウド", "パブリッククラウド"], a: ["パブリッククラウド"], e: "オプション3が正解となります。パブリッククラウドを利用する場合、クラウドベンダー（サービス提供者）がデータセンターの物理的なインフラストラクチャの管理および保守を行います。そのため、ユーザー自身がハードウェアやデータセンターの設備を所有・維持する必要がなくなり、オンプレミスのデータセンターを廃止することが可能になります。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nMicrosoft Purview Information Protection を利用して、Azure SQL Databaseのレコードを暗号化することができる。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」となります。\nMicrosoft Purview Information Protection（旧 Azure Information Protection）は、ドキュメントや電子メールなどのファイルの機密情報を検出し、分類、ラベル付け、保護を行うためのソリューションです。Azure SQL Databaseのレコード自体を暗号化するためにはTDEやAlways EncryptedなどのSQL Databaseの機能を使用します。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nMicrosoft Purview Information Protection を利用するとドキュメントやEメールの内容を暗号化することができる。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\nMicrosoft Purview Information Protection を利用すると、秘密度ラベルやメッセージの暗号化機能などを通じて、ドキュメントや電子メールを暗号化して保護することができます。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nMicrosoft Purview Information Protectionを利用するとAzureストレージアカウントを暗号化することができる。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」となります。\nMicrosoft Purview Information Protectionはドキュメントやメールの保護用です。Azure ストレージアカウント内の保存データは、Azure Storage 独自の暗号化機能（保存データに対する Azure Storage 暗号化）によってサービス側で自動的に暗号化されます。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nMicrosoft Purview Information Protectionを利用するとネットワークトラフィックを暗号化することができる。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」となります。\nMicrosoft Purview Information Protectionはネットワークトラフィックを暗号化する機能は持っていません。ネットワークトラフィックを暗号化するには、TLS（トランスポート層セキュリティ）などの設定や証明書を利用する必要があります。" },
+      { q: "Azureではサービスに応じてSLAが設定されています。SLAが達成できなかった場合にどのような対応が実施されるでしょうか。", o: ["稼働率に応じたクレジットが提供される。", "SLA締結時に設定した課徴金を請求できる。", "稼働率に応じて自動的に割引が適用される。", "稼働率に応じて自動的に返金される。"], a: ["稼働率に応じたクレジットが提供される。"], e: "オプション１が正解となります。ユーザーに提供しているAzureサービスに障害が発生してSLAが未達となると、Microsoft からサービスレベルアグリーメント (SLA) の未達状況に応じたクレジットがユーザーに提供されます。" },
+      { q: "あなたはAzureを利用して電子メール通知を自動的に送信する簡易なアプリケーションを実装することが必要です。そのための最適なソリューションはどれでしょうか。２つ選択してください。", o: ["API Management", "Azure Functions", "AzureMarketplaceのサーバーイメージ", "Azure Logic App"], a: ["Azure Functions", "Azure Logic App"], e: "オプション２と４が正解となります。Azure Functionsはサーバーなどのインフラ設定なしにプログラムコードを実行して簡易なアプリケーションを開発できるサービスです。Azure Logic Apps はコードを記述することなく、視覚的なデザイナーを使用してワークフローやビジネスプロセスを自動化できるサービスで、メール送信などの機能も容易に実装できます。" },
+      { q: "Azureのリージョンを選択する際に、Azure Governmentを使用することができるエンティティを２つ選択してください。", o: ["アメリカ合衆国政府機関", "国際機関", "米国政府の請負業者", "ヨーロッパの政府請負業者"], a: ["アメリカ合衆国政府機関", "米国政府の請負業者"], e: "オプション１と３が正解となります。Azure Government を使用することができるのは、アメリカ合衆国政府機関 (連邦政府、州政府、地方政府など) と 米国政府の請負業者 (政府のパートナー企業など) です。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nオンデマンドによって柔軟にインフラを利用できるのは、IaaSを利用するメリットの一つである。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\nオンデマンドで必要な時に、必要な数だけサーバーなどのインフラを起動したり、削除したり、拡張したりといった対応が即座かつ柔軟に実施できることは、IaaS（Infrastructure as a Service）を利用する大きな利点の1つです。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\n物理的なインフラ管理に柔軟性を提供するのも、Azureクラウド上でIaaSを利用するメリットの一つである。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」となります。\nAzureのようなパブリッククラウドにおいてIaaSを利用する場合、物理的なインフラストラクチャの管理と保守はクラウドプロバイダー（Microsoft）の責任となります。ユーザー自身が物理的なサーバー構成を直接変更・管理することはできないため、物理的なインフラ管理における「柔軟性」はありません。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nセキュリティ対応をクラウド業者に任せることができることが、IaaSのメリットの一つである。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」となります。\nクラウドには「共同責任モデル」があり、IaaSを利用するユーザーは、仮想マシン上のOS、アプリケーション、ネットワークの制御（ファイアウォールの設定など）、そしてデータの保護について、自らセキュリティ対策を行う責任があります。セキュリティ対応のすべてを業者に任せられるわけではありません。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nリージョン間でリソースを移動することはできない。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」となります。\nAzure リソースは、新しいリソース グループやサブスクリプションに移動できるだけでなく、リージョン間で移動することも可能です。Azure Resource Mover などのツールを使用してデプロイ済みのリソースを別のリージョンに移動させることができます。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\n可用性ゾーンを有するリージョンは３つ以上のデータセンターによって構成されている。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\n可用性ゾーンがサポートされている Azure リージョンには、少なくとも 3 つの可用性ゾーンが存在します。したがって、冗長性と可用性を確保するために3つ以上のデータセンターが存在します。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\n各リージョンは地理的に離れた独立したデータセンターで構成されている。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\nリージョンは世界中の地理的に離れた場所に配置されており、独立したデータセンター（またはデータセンター群）によって構成されています。これにより、災害復旧対策などを講じることが可能になります。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\n１つの国には１つだけリージョンが設置されている。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」となります。\n1つの国に複数のリージョンが設置されている場合があります。たとえば、日本には「東日本」や「西日本」、米国には「米国西部」や「米国東部」など多数のリージョンが存在します。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nリージョン間は広帯域の専用線で接続されている。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」となります。\n同じリージョン内のデータセンター間は低遅延の専用リージョンネットワークを使用して接続されていますが、異なるリージョン間は専用線ではなく、グローバル VNet ピアリングやMicrosoftのグローバルバックボーンなどを利用して接続されています。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nAzure Cost Managementを使用して、Azureリソースのコストが特定のしきい値を超えた場合に、アラートを設定できる。", o: ["はい", "いいえ"], a: ["はい"], e: "「はい」が正解となります。\nAzure Cost Management を使用すると、Azure リソースの使用量やコストが事前に設定した予算などのしきい値に達した場合、または超えた場合にアラート（予算アラートなど）を生成するように設定できます。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nすべてのAzure リージョンには複数のデータセンターがある。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」となります。\nすべてのリージョンが複数のデータセンターで構成されているわけではありません。可用性ゾーンをサポートしていないリージョンの中には、単一のデータセンターのみで構成されているものもあります（西日本リージョンなど）。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\n可用性ゾーンを使っていない同一のAzureリージョンにあるストレージアカウント間のデータ転送は無料である。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\nAzure において、同じ Azure リージョン内にあるサービス間（ストレージアカウント間など）のデータ転送は基本的に無料です。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nAzure Cost Managementは管理グループとリソースグループに関連するコストを表示できる。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\nAzure Cost Management を使用すると、Azure portal 上で「スコープ」を変更することにより、管理グループやリソースグループ、サブスクリプション単位で関連するコストを表示および管理することができます。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nAzure Cost Managementは過去3か月の仮想マシンの使用状況を表示できる。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\nAzure Cost Managementでは、Azure の利用状況と請求金額に対する日単位の内訳を表示・ダウンロードすることができます。これにより、過去3か月の仮想マシンの使用状況を確認できます。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nAzure Cost Managementはタグごとのコストを表示できる。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\nAzure Cost Management では、リソースグループやタグごとにコストをグループ化して表示させることができます。これを利用することで、プロジェクト別や部門別などにコストを分類して管理することが容易になります。" },
+      { q: "あなたの会社は、オンプレミス環境に複数のサーバーを有しています。これらのサーバーをAzureに移行することで管理作業を軽減させる予定です。Azure移行後に取り除かれる管理作業はどれでしょうか。2つ選んでください。", o: ["共有ドキュメントへのアクセス許可の管理", "アプリケーションデータのバックアップ", "サーバーのオペレーティングシステムの更新", "障害が発生したサーバーハードウェアの交換", "物理サーバーのセキュリティ管理"], a: ["障害が発生したサーバーハードウェアの交換", "物理サーバーのセキュリティ管理"], e: "オプション４と５が正解となります。Azureへ移行すると、データセンターの「物理ホスト（ハードウェア）」「物理ネットワーク」「物理データセンター（およびその物理的なセキュリティ）」の管理責任はMicrosoftへと移行するため、ハードウェア故障時の交換や物理サーバーのセキュリティ管理を行う必要がなくなります。" },
+      { q: "Platform as a Service（PaaS）において、ユーザー側の責任範囲となるタスクは次のうちどれでしょうか。2つ選択してください。", o: ["アプリケーションのデータの管理", "アプリケーションのアカウントの管理", "OSの管理", "物理ハードウェアの管理", "ランタイムの管理"], a: ["アプリケーションのデータの管理", "アプリケーションのアカウントの管理"], e: "オプション１と２が正解となります。PaaS（Platform as a Service）において、サービスモデルに関わらず、ユーザーは常に「データの分類や保護などのデータ管理」と「ユーザーアカウントやアクセス権の管理」に対する責任を負います。OSやランタイム、物理ハードウェアの管理はクラウドプロバイダーが行います。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nネットワークセキュリティグループ(NSG)は仮想ネットワークのサブネットに関連付けてトラフィックを制御する。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\nネットワークセキュリティグループ (NSG) は、仮想ネットワーク内の Azure リソースが送受信するネットワーク トラフィックをフィルタリングするファイアーウォールの役割を担います。NSGは仮想ネットワークサブネットおよびネットワーク インターフェイスに関連付けることができます。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nネットワークセキュリティグループ(NSG)は仮想ネットワークに関連付けてトラフィックを制御する。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」となります。\nネットワークセキュリティグループ (NSG) は、仮想ネットワーク自体に直接関連付けることはできません。NSG は、仮想ネットワーク内の「サブネット」および「ネットワーク インターフェイス (NIC)」に関連付けて、トラフィックを制御します。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nネットワークセキュリティグループ(NSG)はネットワークインターフェイスに関連付けてトラフィックを制御する。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\nネットワーク セキュリティ グループ (NSG) は、仮想ネットワーク内の「サブネット」や「ネットワーク インターフェイス」に関連付けて、ネットワーク トラフィック フローを制御することができます。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nAzure Monitorのアラート機能を利用して、Microsoft Entra IDのグループIDに対してアラートを送信できる。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」となります。\nAzure Monitorでは、Microsoft Entra IDユーザーなどに対してアラートを送信できますが、Microsoft Entra IDのグループIDに対してはアラートを送信することができません。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nAzure Monitor上にMicrosoft Entra IDアクティビティログを表示できる。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\nMicrosoft Entra ID の診断設定を使用することで、Microsoft Entra のアクティビティ ログ（監査ログやサインイン ログなど）を Azure Monitor (Log Analytics ワークスペース) に送信して統合し、表示・分析することが可能になります。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nAzure Monitor は、複数の Azure サブスクリプションのリソースを監視できる。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\nAzure Monitor は、ログ データを Log Analytics ワークスペースに集約化することで、複数の Azure リソース、サブスクリプション、およびテナントのログ エントリを 1 つの場所に統合して監視・分析することができます。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nAzure Monitorは、Azure LogAnalyticsワークスペースに収集されたデータに基づいてアラートをトリガーできる。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\nAzure Monitor では、ログ データを Log Analytics ワークスペースに収集して一元管理することができ、その収集されたログ データ（リソース ログ エントリなど）に基づいてログ アラートを作成し、トリガーすることが可能です。" },
+      { q: "クラウドでは多層防御を実施することが必要です。コンピューティング 層におけるセキュリティ要素として適切なものを選択してください。", o: ["MFA", "ソフトウェアの更新とパッチ適用", "監視カメラの設置"], a: ["ソフトウェアの更新とパッチ適用"], e: "オプション2が正解となります。コンピューティング層は仮想マシン (VM) などのコンピューティング リソースへのアクセスを保護する層です。OS やソフトウェアの更新、パッチ適用を行い、システムに修正プログラムを適用して最新の状態に保つことで、脆弱性を塞ぎアクセスを保護します。" },
+      { q: "クラウドでは多層防御を実施することが必要です。 IDとアクセス 層におけるセキュリティ要素として適切なものを選択してください。", o: ["MFA", "ソフトウェアの更新とパッチ適用", "監視カメラの設置"], a: ["MFA"], e: "オプション1が正解となります。ID とアクセス層では、インフラストラクチャと変更制御へのアクセスが管理されます。多要素認証 (MFA) は、ユーザーの ID や認証を保護し、アクセスを管理するための要素であり、ID とアクセス層に該当します。" },
+      { q: "クラウドでは多層防御を実施することが必要です。 物理的なセキュリティ 層におけるセキュリティ要素として適切なものを選択してください。", o: ["MFA", "ソフトウェアの更新とパッチ適用", "監視カメラの設置"], a: ["監視カメラの設置"], e: "オプション3が正解となります。物理的なセキュリティ層はデータセンターなどの建物への物理的なアクセスを保護し、コンピューティング ハードウェアを守るための防御の最前線です。監視カメラの設置はこれに該当します。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\n所有者ロールが付与されているユーザーは、Azure サブスクリプションの所有権を譲渡できる。", o: ["はい", "いいえ"], a: ["いいえ"], e: "正解は「いいえ」となります。\nAzure サブスクリプションの所有権 (課金所有権) を別のアカウントに譲渡できるのは、そのアカウントの「アカウント管理者 (課金管理者)」のみです。Azure リソースのアクセス権を管理する「所有者 (Owner)」ロールが付与されているだけでは、譲渡することはできません。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\n無料試用版のAzure サブスクリプションを通常のMicrosoft Online Services Program (従量課金制の Azure サブスクリプション）に変更できる。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\n無料試用版の Azure サブスクリプションを利用している場合、後から通常の従量課金制のサブスクリプション (Microsoft Online Services Program: MOSP) にアップグレード (変換) することが可能です。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\n既に設定されているAzure の使用制限は固定であり、変更できない。", o: ["はい", "いいえ"], a: ["はい"], e: "正解は「はい」となります。\nAzure の使用制限（無料アカウントで付与されるクレジット額など）は固定されており、その金額（例えば200ドルから500ドルへなど）を変更することはできません。ただし、使用制限を「解除（削除）」して、従量課金制のサブスクリプションにアップグレードすることは可能です。" },
+      { q: "あなたの会社はオンプレミス環境からAzureへの移行を計画しています。開発環境としてDockerを利用してアプリケーション開発を進めることが必要です。そのために最適なソリューションはどれでしょうか。2つ選択してください。", o: ["Azure App Service", "Azure Container Instances", "Azure Functions", "Azure仮想マシン"], a: ["Azure App Service", "Azure Container Instances"], e: "オプション１と２は正解となります。Azure App ServiceはWeb アプリケーションの開発環境を提供するPaaSであり、カスタムコンテナーを実行できます。Azure Container Instances はオーケストレーションすることなく、Azure環境内でDockerコンテナーをオンデマンドで直接実行できるサービスです。" },
+      { q: "あなたの会社はオンプレミス環境にある共通言語ランタイム（CLR）を利用するSQLサーバーデータベースをAzureに移行する予定です。移行時と運用時のコストも最小限にするための方法を選択してください。", o: ["Azure SQL Managed Instanceへと移行する。", "Azure SQL Databaseへと移行する。", "仮想マシンにSQLサーバーデータベースを移行する。", "Azure FunctionsにSQLサーバーデータベースを移行する。"], a: ["Azure SQL Managed Instanceへと移行する。"], e: "オプション１が正解となります。共通言語ランタイム（CLR）を利用するSQL ServerデータベースをAzureに移行する場合、最も互換性が高く、移行コストが低いのがAzure SQL Managed Instanceです。Azure SQL DatabaseではCLRは利用できません。" },
+      { q: "Azure Storage アカウントのローカル冗長ストレージ (LRS）に保存されるデータのコピー回数はどれでしょうか。", o: ["2", "3", "4", "1"], a: ["3"], e: "オプション２が正解となります。Azure Storage アカウントのローカル冗長ストレージ (LRS) に保存されるデータのコピー回数は、 3回 です。選択したプライマリリージョン内の1つの物理データセンター内で、データを同期的に3回レプリケートして冗長性を確保します。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\n従量課金制では、使用した容量のみに料金を支払うため、全体的なコストが削減される。", o: ["はい", "いいえ"], a: ["はい"], e: "「はい」が正解となります。\nAzureなどのクラウドサービスで提供されている従量課金制では、初期費用（資本的支出）がまったく発生せず、使用したリソースの分だけ料金を支払います。そのため、オンプレミス環境のように固定のインフラを維持する場合と比較して、全体的なコストを削減することができます。" },
+      { q: "次の説明が真の場合は「はい」を、それ以外の場合は「いいえ」を選択してください。\nAzure Functionsなどのサーバーレスサービスは従量課金で請求される。", o: ["はい", "いいえ"], a: ["はい"], e: "「はい」が正解となります。\nAzure Functions などのサーバーレス コンピューティング サービスでは、使用したコンピューティング リソースの実行時間と実行回数に応じて課金される従量課金プランが基本として提供されています。" },
+      { q: "オンプレミス環境からパブリッククラウドに移行することで得られる一般的なコストメリットはどれでしょうか。", o: ["資本的支出（CapEx）と運用費（OpEx）の両方が下がる。", "運用費（OpEx）が下がる。", "資本的支出（CapEx）が下がる。", "資本的支出（CapEx）は下がるが、運用費（OpEx）は上がる。"], a: ["資本的支出（CapEx）は下がるが、運用費（OpEx）は上がる。"], e: "オプション４が正解となります。\nオンプレミスからパブリッククラウドに移行すると、物理設備を購入する初期費用（資本的支出）は大幅に下がります。一方で、クラウドサービスでは使用した分だけ料金を支払うため、その利用料金が継続的な運用コストとして計上され、運用費（OpEx）自体は増加する傾向にあります。" }
+    ];
+
+    // 状態管理
+    let currentBlockStart = 0; // 全体のどのインデックスからスタートするか
+    let questions = [];        // 現在の10問の配列
+    let currentIdx = 0;        // 現在の10問中のインデックス (0-9)
+    let selectedOptions = [];
+    let isAnswered = false;
+    let score = 0;
+
+    // DOM要素
+    const els = {
+      start: document.getElementById('start-screen'),
+      playing: document.getElementById('playing-screen'),
+      result: document.getElementById('result-screen'),
+      startSelect: document.getElementById('start-index-select'),
+      qNum: document.getElementById('current-q-num'),
+      globalQNum: document.getElementById('global-q-num'),
+      score: document.getElementById('current-score'),
+      qText: document.getElementById('question-text'),
+      hint: document.getElementById('multi-select-hint'),
+      optsBox: document.getElementById('options-container'),
+      expArea: document.getElementById('explanation-area'),
+      resBox: document.getElementById('result-box'),
+      resIcon: document.getElementById('result-icon'),
+      resTitle: document.getElementById('result-title'),
+      expText: document.getElementById('explanation-text'),
+      subBtn: document.getElementById('submit-btn'),
+      nextBtn: document.getElementById('next-btn'),
+      finalScore: document.getElementById('final-score-text'),
+      scoreCircle: document.getElementById('score-circle'),
+      resMsg: document.getElementById('result-message'),
+      resSecInfo: document.getElementById('result-section-info'),
+      nextBlockBtnCont: document.getElementById('next-block-btn-container'),
+      toast: document.getElementById('toast'),
+      confirmModal: document.getElementById('confirm-modal')
+    };
+
+    function startQuiz(fromNext = false, fromRetry = false) {
+      if (fromNext) {
+        currentBlockStart += 10;
+        els.startSelect.value = currentBlockStart.toString(); 
+      } else if (!fromRetry) {
+        currentBlockStart = parseInt(els.startSelect.value, 10);
+      }
+
+      questions = allQuestions.slice(currentBlockStart, currentBlockStart + 10);
+      currentIdx = 0;
+      score = 0;
+      
+      els.start.classList.add('hidden');
+      els.result.classList.add('hidden');
+      els.playing.classList.remove('hidden');
+      
+      loadQuestion();
+    }
+
+    function goToStart() {
+      els.result.classList.add('hidden');
+      els.playing.classList.add('hidden');
+      els.start.classList.remove('hidden');
+    }
+
+    // --- カスタムモーダルの処理 ---
+    function confirmGoToStart() {
+      els.confirmModal.classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      els.confirmModal.classList.add('hidden');
+    }
+
+    function executeGoToStart() {
+      closeConfirmModal();
+      goToStart();
+    }
+    // ----------------------------
+
+    function loadQuestion() {
+      const q = questions[currentIdx];
+      selectedOptions = [];
+      isAnswered = false;
+      
+      els.qNum.textContent = currentIdx + 1;
+      els.globalQNum.textContent = `(全体: ${currentBlockStart + currentIdx + 1}問目)`;
+      els.score.textContent = score;
+      els.qText.textContent = q.q;
+      
+      if (q.a.length > 1) {
+        els.hint.textContent = `※ ${q.a.length}つ選択してください`;
+        els.hint.classList.remove('hidden');
+      } else {
+        els.hint.classList.add('hidden');
+      }
+
+      els.expArea.classList.add('hidden');
+      els.subBtn.classList.remove('hidden');
+      updateSubmitBtn();
+
+      els.optsBox.innerHTML = '';
+      q.o.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'opt-btn w-full text-left p-4 rounded-xl border-2 transition-all duration-200 flex items-start gap-3 border-slate-200 hover:border-blue-300 hover:bg-blue-50 bg-white text-slate-700';
+        btn.onclick = () => toggleOption(opt, btn);
+        
+        btn.innerHTML = `
+          <div class="chk-box mt-0.5 shrink-0 w-5 h-5 rounded flex items-center justify-center border border-slate-300 bg-white transition-colors">
+            <svg class="chk-icon hidden w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>
+          </div>
+          <span class="leading-snug">${opt}</span>
+        `;
+        btn.dataset.val = opt;
+        els.optsBox.appendChild(btn);
+      });
+    }
+
+    function toggleOption(opt, btnEl) {
+      if (isAnswered) return;
+      const q = questions[currentIdx];
+      const isMulti = q.a.length > 1;
+
+      if (isMulti) {
+        if (selectedOptions.includes(opt)) {
+          selectedOptions = selectedOptions.filter(o => o !== opt);
+        } else {
+          selectedOptions.push(opt);
+        }
+      } else {
+        selectedOptions = [opt];
+      }
+      
+      updateOptionStyles();
+      updateSubmitBtn();
+    }
+
+    function updateOptionStyles() {
+      const btns = document.querySelectorAll('.opt-btn');
+      btns.forEach(btn => {
+        const val = btn.dataset.val;
+        const isSelected = selectedOptions.includes(val);
+        const box = btn.querySelector('.chk-box');
+        const icon = btn.querySelector('.chk-icon');
+
+        if (isSelected) {
+          btn.className = 'opt-btn w-full text-left p-4 rounded-xl border-2 transition-all duration-200 flex items-start gap-3 border-blue-500 bg-blue-50 text-blue-800 ring-2 ring-blue-200';
+          box.className = 'chk-box mt-0.5 shrink-0 w-5 h-5 rounded flex items-center justify-center border border-blue-600 bg-blue-600';
+          icon.classList.remove('hidden');
+        } else {
+          btn.className = 'opt-btn w-full text-left p-4 rounded-xl border-2 transition-all duration-200 flex items-start gap-3 border-slate-200 hover:border-blue-300 hover:bg-blue-50 bg-white text-slate-700';
+          box.className = 'chk-box mt-0.5 shrink-0 w-5 h-5 rounded flex items-center justify-center border border-slate-300 bg-white';
+          icon.classList.add('hidden');
+        }
+      });
+    }
+
+    function updateSubmitBtn() {
+      if (selectedOptions.length > 0) {
+        els.subBtn.disabled = false;
+        els.subBtn.className = "w-full font-semibold py-3 px-6 rounded-xl transition-all flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white shadow-md";
+      } else {
+        els.subBtn.disabled = true;
+        els.subBtn.className = "w-full font-semibold py-3 px-6 rounded-xl transition-all flex items-center justify-center gap-2 bg-slate-100 text-slate-400 cursor-not-allowed";
+      }
+    }
+
+    function handleSubmit() {
+      if (selectedOptions.length === 0) return;
+      isAnswered = true;
+      els.subBtn.classList.add('hidden');
+
+      const q = questions[currentIdx];
+      const isCorrect = 
+        selectedOptions.length === q.a.length &&
+        selectedOptions.every(opt => q.a.includes(opt));
+
+      if (isCorrect) score++;
+      els.score.textContent = score;
+
+      const btns = document.querySelectorAll('.opt-btn');
+      btns.forEach(btn => {
+        const val = btn.dataset.val;
+        const isSelected = selectedOptions.includes(val);
+        const isAns = q.a.includes(val);
+        const box = btn.querySelector('.chk-box');
+        
+        btn.style.pointerEvents = 'none';
+
+        if (isAns) {
+          btn.className = 'opt-btn w-full text-left p-4 rounded-xl border-2 flex items-start gap-3 border-emerald-500 bg-emerald-50 text-emerald-800';
+          if(isSelected) box.className = 'chk-box mt-0.5 shrink-0 w-5 h-5 rounded flex items-center justify-center border border-emerald-600 bg-emerald-600';
+        } else if (isSelected && !isAns) {
+          btn.className = 'opt-btn w-full text-left p-4 rounded-xl border-2 flex items-start gap-3 border-rose-300 bg-rose-50 text-rose-700';
+          box.className = 'chk-box mt-0.5 shrink-0 w-5 h-5 rounded flex items-center justify-center border border-rose-500 bg-rose-500';
+        } else {
+          btn.className = 'opt-btn w-full text-left p-4 rounded-xl border-2 flex items-start gap-3 border-slate-100 bg-slate-50 text-slate-400 opacity-60';
+        }
+      });
+
+      els.expArea.classList.remove('hidden');
+      
+      if (isCorrect) {
+        els.resBox.className = 'p-4 rounded-xl mb-6 flex gap-3 bg-emerald-50 text-emerald-800';
+        els.resIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-600"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`;
+        els.resTitle.textContent = '正解！';
+      } else {
+        els.resBox.className = 'p-4 rounded-xl mb-6 flex gap-3 bg-rose-50 text-rose-800';
+        els.resIcon.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-rose-600"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`;
+        els.resTitle.textContent = '不正解...';
+      }
+      
+      els.expText.textContent = q.e;
+      
+      if (currentIdx < questions.length - 1) {
+        els.nextBtn.innerHTML = `次の問題へ <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>`;
+      } else {
+        els.nextBtn.innerHTML = `結果を見る <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>`;
+      }
+    }
+
+    function handleNext() {
+      if (currentIdx < questions.length - 1) {
+        currentIdx++;
+        loadQuestion();
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      els.playing.classList.add('hidden');
+      els.result.classList.remove('hidden');
+      
+      els.resSecInfo.textContent = `${currentBlockStart + 1}問目 〜 ${currentBlockStart + questions.length}問目 が終了しました。`;
+      
+      els.finalScore.textContent = score;
+      
+      const percentage = (score / questions.length) * 100;
+      setTimeout(() => {
+        els.scoreCircle.setAttribute('stroke-dasharray', `${percentage}, 100`);
+      }, 100);
+
+      if (score === questions.length) {
+        els.resMsg.innerHTML = "全問正解！完璧です！🎉";
+      } else if (score >= questions.length * 0.7) {
+        els.resMsg.innerHTML = "素晴らしい成績です！✨";
+      } else if (score >= questions.length * 0.4) {
+        els.resMsg.innerHTML = "良いペースです。復習して満点を目指しましょう！👍";
+      } else {
+        els.resMsg.innerHTML = "解説を読んで次に活かしましょう！💪";
+      }
+
+      if (currentBlockStart + 10 < allQuestions.length) {
+        els.nextBlockBtnCont.classList.remove('hidden');
+      } else {
+        els.nextBlockBtnCont.classList.add('hidden');
+      }
+    }
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.style.opacity = '1';
+      setTimeout(() => {
+        els.toast.style.opacity = '0';
+      }, 3000);
+    }
+
+    function copyShareLink() {
+      const url = window.location.href;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(url).then(() => {
+          showToast('リンクをコピーしました！友達に共有しましょう。');
+        }).catch(() => {
+          fallbackCopyTextToClipboard(url);
+        });
+      } else {
+        fallbackCopyTextToClipboard(url);
+      }
+    }
+
+    function fallbackCopyTextToClipboard(text) {
+      var textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.position = "fixed";
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        var successful = document.execCommand('copy');
+        if(successful) showToast('リンクをコピーしました！友達に共有しましょう。');
+        else showToast('リンクのコピーに失敗しました。');
+      } catch (err) {
+        showToast('リンクのコピーに失敗しました。');
+      }
+      document.body.removeChild(textArea);
+    }
+
+  </script>
+</body>
+</html>
